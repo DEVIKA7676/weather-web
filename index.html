@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SkyCast Pro | Premium Dynamic Weather</title>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;600;800&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    
+    <style>
+        :root {
+            --bg: #030712;
+            --card: #111827;
+            --accent: #38bdf8;
+            --text: #f9fafb;
+            --secondary: #9ca3af;
+            --glass: rgba(255, 255, 255, 0.03);
+            --glow: 0 0 20px rgba(56, 189, 248, 0.3);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Plus Jakarta Sans', sans-serif; }
+        body {
+            background: radial-gradient(circle at top right, #1e293b, #030712);
+            color: var(--text); min-height: 100vh;
+            display: flex; justify-content: center; align-items: center; padding: 20px;
+        }
+
+        /* --- MODERN GLOWING CARD --- */
+        .card {
+            background: var(--glass); backdrop-filter: blur(35px);
+            border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 48px;
+            width: 100%; max-width: 440px; min-height: 600px;
+            padding: 50px; text-align: center;
+            box-shadow: 0 60px 120px rgba(0,0,0,0.6);
+            display: flex; flex-direction: column;
+            position: relative; overflow: hidden;
+            transition: 0.5s cubic-bezier(0.23, 1, 0.32, 1);
+        }
+        .card:hover { transform: translateY(-10px); border-color: var(--accent); box-shadow: 0 80px 140px rgba(0,0,0,0.8), var(--glow); }
+
+        /* Background Animated Glows */
+        .blob {
+            position: absolute; width: 100px; height: 100px; background: var(--accent);
+            border-radius: 50%; filter: blur(60px); opacity: 0.3;
+            animation: blobMove 10s infinite linear;
+        }
+        @keyframes blobMove {
+            0% { top: 10%; left: 10%; }
+            25% { top: 80%; left: 20%; }
+            50% { top: 70%; left: 80%; }
+            75% { top: 20%; left: 70%; }
+            100% { top: 10%; left: 10%; }
+        }
+
+        /* --- MINIMAL SEARCH --- */
+        .search-box {
+            display: flex; background: rgba(255,255,255,0.06);
+            border-radius: 30px; padding: 6px 18px; margin-bottom: 40px;
+            border: 1px solid rgba(255,255,255,0.1); transition: 0.3s;
+            position: relative; z-index: 10;
+        }
+        .search-box:focus-within { border-color: var(--accent); box-shadow: 0 0 25px rgba(56, 189, 248, 0.3); }
+        input { width: 100%; border: none; background: none; color: white; padding: 14px; outline: none; font-size: 1rem; }
+        button { background: var(--accent); border: none; padding: 0 22px; border-radius: 20px; cursor: pointer; font-weight: 800; }
+
+        /* --- ICON & DATA --- */
+        #weatherContent { animation: slideUp 1s cubic-bezier(0.23, 1, 0.32, 1); height: 100%; display: flex; flex-direction: column; position: relative; z-index: 5; }
+        
+        .weather-icon {
+            width: 140px; height: 140px; margin: 0 auto 15px;
+            filter: drop-shadow(0 0 25px var(--accent));
+            animation: morphIcon 6s ease-in-out infinite;
+        }
+        @keyframes morphIcon {
+            0% { transform: translateY(0) scale(1); }
+            50% { transform: translateY(-15px) scale(1.05); }
+            100% { transform: translateY(0) scale(1); }
+        }
+
+        .temp { font-size: 6rem; font-weight: 800; line-height: 1; margin: 5px 0; color: #fff; text-shadow: 0 0 15px var(--accent); }
+        .city { font-size: 1.9rem; font-weight: 700; color: var(--accent); margin-top: 15px; }
+        .state { font-size: 1.1rem; color: var(--secondary); font-weight: 600; margin-bottom: 8px; }
+        .desc { text-transform: capitalize; color: var(--secondary); font-weight: 500; margin-bottom: 35px; }
+
+        /* --- STATS --- */
+        .details {
+            display: grid; grid-template-columns: 1fr 1fr; gap: 20px;
+            border-top: 1px solid rgba(255,255,255,0.1); padding-top: 35px;
+            margin-top: auto; /* Push to bottom */
+        }
+        .col { background: rgba(255,255,255,0.02); padding: 18px; border-radius: 28px; border: 1px solid rgba(255,255,255,0.05); }
+        .col span { display: block; font-weight: 800; font-size: 1.25rem; }
+        .col p { font-size: 0.75rem; color: var(--secondary); text-transform: uppercase; margin-top: 6px; }
+
+        @keyframes slideUp { from { opacity: 0; transform: translateY(30px); } to { opacity: 1; transform: translateY(0); } }
+    </style>
+</head>
+<body>
+
+    <div class="card">
+        <div class="blob"></div>
+        <div class="search-box">
+            <input type="text" id="cityInput" placeholder="Enter City (e.g. Delhi)">
+            <button onclick="getWeather()">GO</button>
+        </div>
+
+        <div id="weatherContent">
+            <img src="https://openweathermap.org/img/wn/01d@4x.png" id="mainIcon" class="weather-icon" alt="weather">
+            
+            <div class="city" id="cityName">SkyCast Pro</div>
+            <div class="state" id="stateName">Fetching weather...</div>
+            <div class="temp" id="temp">--°C</div>
+            <div class="desc" id="desc">Cloudy</div>
+
+            <div class="details">
+                <div class="col">
+                    <span id="humidity">--%</span>
+                    <p>Humidity</p>
+                </div>
+                <div class="col">
+                    <span id="wind">-- km/h</span>
+                    <p>Wind Speed</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const apiKey = "866cde53a70d2656c7784157f4edfdf6";
+
+        async function getWeather() {
+            const cityInput = document.getElementById('cityInput').value;
+            if(!cityInput) return;
+
+            try {
+                // 1. Coordinates and State fetch
+                const geoUrl = `https://api.openweathermap.org/geo/1.0/direct?q=${cityInput}&limit=1&appid=${apiKey}`;
+                const geoRes = await fetch(geoUrl);
+                const geoData = await geoRes.json();
+
+                if(geoData.length === 0) {
+                    Swal.fire({ icon: 'error', title: 'Oops...', text: 'City not found!', background: '#1e293b', color: '#fff' });
+                    return;
+                }
+
+                const { lat, lon, name, state, country } = geoData[0];
+
+                // 2. Weather data using Lat/Lon
+                const weatherUrl = `https://api.openweathermap.org/data/2.5/weather?lat=${lat}&lon=${lon}&units=metric&appid=${apiKey}`;
+                const weatherRes = await fetch(weatherUrl);
+                const data = await weatherRes.json();
+
+                // Smooth Animation Reset
+                const content = document.getElementById('weatherContent');
+                content.style.animation = 'none';
+                content.offsetHeight;
+                content.style.animation = null;
+
+                // Update UI
+                document.getElementById('cityName').innerHTML = name;
+                document.getElementById('stateName').innerHTML = state ? `${state}, ${country}` : country;
+                document.getElementById('temp').innerHTML = Math.round(data.main.temp) + "°C";
+                document.getElementById('desc').innerHTML = data.weather[0].description;
+                document.getElementById('humidity').innerHTML = data.main.humidity + "%";
+                document.getElementById('wind').innerHTML = data.wind.speed + " km/h";
+
+                // Update Icon
+                const iconCode = data.weather[0].icon;
+                document.getElementById('mainIcon').src = `https://openweathermap.org/img/wn/${iconCode}@4x.png`;
+
+            } catch (error) {
+                console.error("Error:", error);
+            }
+        }
+        
+        // Enter key support
+        document.getElementById('cityInput').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') getWeather();
+        });
+
+        // Default: Load Delhi weather
+        window.addEventListener('load', () => {
+            document.getElementById('cityInput').value = "Delhi";
+            getWeather();
+        });
+    </script>
+</body>
+</html>
